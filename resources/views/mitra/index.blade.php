@@ -156,10 +156,14 @@
             <label class="form-label small fw-semibold">Bukti Foto atau Video Hasil Pekerjaan</label>
             <input type="file" id="proofMediaFile" class="form-control" accept="image/*,video/*" required />
           </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Catatan Pekerjaan</label>
+            <textarea id="proofNotes" class="form-control" rows="2" placeholder="Contoh: Unit AC sudah dibersihkan, tekanan freon normal, dan berfungsi baik."></textarea>
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn btn-primary">Simpan Bukti Pekerjaan</button>
+          <button type="submit" class="btn btn-primary">Simpan Bukti & Selesaikan</button>
         </div>
       </form>
     </div>

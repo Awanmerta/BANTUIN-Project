@@ -93,7 +93,11 @@
                     <input type="password" id="loginPassword" class="form-control" value="bantuin123" required />
                   </div>
 
-                  <div class="col-12 d-flex justify-content-end align-items-center small">
+                  <div class="col-12 d-flex justify-content-between align-items-center small">
+                    <div class="form-check">
+                      <input class="form-check-input" type="checkbox" id="rememberSession" checked />
+                      <label class="form-check-label" for="rememberSession">Simpan sesi login</label>
+                    </div>
                     <span class="text-muted">Redirect otomatis ke portal role</span>
                   </div>
 
