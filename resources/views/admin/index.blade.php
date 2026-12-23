@@ -14,7 +14,7 @@
   <!-- HEADER / NAVBAR KHUSUS ADMIN -->
   <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top shadow-sm">
     <div class="container">
-      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ route('admin.index') }}">
         <i class="bi bi-shield-check text-warning"></i> Bantuin!
         <span class="badge bg-warning text-dark fs-7">Portal Admin</span>
       </a>
@@ -198,7 +198,7 @@
         <div class="modal-body">
           <div class="mb-3">
             <label class="form-label small fw-semibold">Nama Kategori Jasa</label>
-            <input type="text" id="catName" class="form-control" placeholder="Contoh: Perbaikan Pipa / Plumbing" required />
+            <input type="text" id="catName" class="form-control" maxlength="50" placeholder="Contoh: Perbaikan Pipa / Plumbing" required />
           </div>
           <div class="mb-3">
             <label class="form-label small fw-semibold">Tarif Acuan Awal (Rp)</label>

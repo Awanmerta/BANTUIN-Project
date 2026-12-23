@@ -47,7 +47,14 @@ class AuthController extends Controller
             return redirect()->to($this->dashboardUrlForPeran((string) Auth::user()->peran));
         }
 
-        return view('auth.index');
+        $categories = Kategori::query()
+            ->where('aktif', true)
+            ->orderBy('id_kategori')
+            ->get();
+
+        return view('auth.index', [
+            'categories' => $categories,
+        ]);
     }
 
     /**
@@ -158,10 +165,13 @@ class AuthController extends Controller
         $kategori = null;
         if ($isMitra) {
             $mappedName = self::CATEGORY_MAP[$validated['kategori']] ?? $validated['kategori'];
-            $kategori = Kategori::query()->where('nama_kategori', $mappedName)->first();
+            $kategori = Kategori::query()
+                ->where('nama_kategori', $mappedName)
+                ->where('aktif', true)
+                ->first();
 
             if (! $kategori) {
-                $message = 'Kategori keahlian tidak ditemukan.';
+                $message = 'Kategori keahlian tidak ditemukan atau sedang nonaktif.';
 
                 if ($request->expectsJson()) {
                     return response()->json(['message' => $message], 422);

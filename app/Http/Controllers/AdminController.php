@@ -74,9 +74,16 @@ class AdminController extends Controller
                 $escrowStatus = 'ditahan';
                 if ($pembayaran?->status === 'dicairkan') {
                     $escrowStatus = 'dicairkan';
+                } elseif ($pembayaran?->status === 'dikembalikan' || $pesanan->status === 'ditolak') {
+                    $escrowStatus = 'dikembalikan';
                 } elseif ($pesanan->status === 'selesai') {
                     $escrowStatus = 'siap_cair';
                 }
+
+                $proofRaw = trim((string) $pesanan->bukti);
+                $hasPrivateProof = $proofRaw !== ''
+                    && $this->isValidPrivatePath($proofRaw)
+                    && Storage::disk('local')->exists($proofRaw);
 
                 return [
                     'dbId' => $pesanan->id_pesanan,
@@ -87,7 +94,8 @@ class AdminController extends Controller
                     'fee' => $pembayaran ? (float) $pembayaran->komisi : round($amount * 0.1),
                     'share' => $pembayaran ? (float) $pembayaran->pendapatan_mitra : ($amount - round($amount * 0.1)),
                     'escrowStatus' => $escrowStatus,
-                    'proofFile' => $pesanan->bukti ?? '-',
+                    'proofFile' => $proofRaw !== '' ? basename($proofRaw) : '-',
+                    'proofUrl' => $hasPrivateProof ? route('pesanan.bukti', ['pesanan' => $pesanan->id_pesanan]) : null,
                 ];
             })
             ->values()
@@ -196,6 +204,13 @@ class AdminController extends Controller
         if ($pesanan->status !== 'selesai') {
             return response()->json([
                 'message' => 'Dana hanya dapat dicairkan untuk pesanan yang sudah selesai.',
+            ], 422);
+        }
+
+        $pembayaranCheck = $pesanan->pembayaran()->first();
+        if ($pembayaranCheck?->status === 'dikembalikan') {
+            return response()->json([
+                'message' => 'Dana pesanan yang sudah dikembalikan tidak dapat dicairkan.',
             ], 422);
         }
 

@@ -85,7 +85,7 @@ function getStatusBadge(status) {
     case "selesai":
       return `<span class="badge bg-success">Selesai & Bagi Hasil Tercatat</span>`;
     default:
-      return `<span class="badge bg-secondary">${status}</span>`;
+      return `<span class="badge bg-secondary">${escapeHtml(status)}</span>`;
   }
 }
 
@@ -98,10 +98,10 @@ function renderEarningsSummary() {
     const platformFee = typeof order.fee === "number" ? order.fee : Math.round(order.amount * 0.1);
     const mitraShare = typeof order.share === "number" ? order.share : (order.amount - platformFee);
 
-    if (order.status === "selesai") {
+    if (order.escrowStatus === "dicairkan") {
       mitraIncomeTotal += mitraShare;
       platformFeeTotal += platformFee;
-    } else if (order.status !== "ditolak") {
+    } else if (order.status !== "ditolak" && order.escrowStatus !== "dikembalikan") {
       escrowTotal += order.amount;
     }
   });
@@ -137,8 +137,13 @@ function renderOrders() {
             <i class="bi bi-check-lg"></i> Terima Pesanan
           </button>`;
       } else if (order.status === "diproses") {
-        const uploadedNote = order.proofFileName
-          ? `<span class="small text-success fw-semibold align-self-center me-2"><i class="bi bi-file-check"></i> Bukti: ${escapeHtml(order.proofFileName)}</span>`
+        const proofLabel = order.proofFileName
+          ? order.proofUrl
+            ? `<a href="${escapeHtml(order.proofUrl)}" target="_blank" rel="noopener" class="text-decoration-none text-success">${escapeHtml(order.proofFileName)} <i class="bi bi-box-arrow-up-right small"></i></a>`
+            : escapeHtml(order.proofFileName)
+          : "";
+        const uploadedNote = proofLabel
+          ? `<span class="small text-success fw-semibold align-self-center me-2"><i class="bi bi-file-check"></i> Bukti: ${proofLabel}</span>`
           : "";
         actionButtons = `
           ${uploadedNote}
@@ -151,9 +156,12 @@ function renderOrders() {
             <i class="bi bi-x-circle"></i> Pesanan ditolak
           </span>`;
       } else if (order.status === "selesai") {
+        const finishedProof = order.proofUrl
+          ? `<a href="${escapeHtml(order.proofUrl)}" target="_blank" rel="noopener" class="text-decoration-none text-success">${escapeHtml(order.proofFileName || "bukti_pekerjaan")} <i class="bi bi-box-arrow-up-right small"></i></a>`
+          : escapeHtml(order.proofFileName || "bukti_pekerjaan");
         actionButtons = `
           <span class="small text-success fw-semibold align-self-center">
-            <i class="bi bi-file-check"></i> Bukti: ${escapeHtml(order.proofFileName || "bukti_pekerjaan")}
+            <i class="bi bi-file-check"></i> Bukti: ${finishedProof}
           </span>`;
       }
 
@@ -186,21 +194,27 @@ function renderOrders() {
   renderEarningsSummary();
 }
 
+function getActiveTrackableOrders() {
+  return mitraOrders.filter((o) => o.status === "menunggu_konfirmasi" || o.status === "diproses");
+}
+
 function syncCustomerMapOptions() {
   const select = document.getElementById("customerTrackSelect");
   if (!select) return;
-  if (mitraOrders.length === 0) {
+  const activeOrders = getActiveTrackableOrders();
+  if (activeOrders.length === 0) {
     select.innerHTML = `<option value="">Belum ada pesanan aktif</option>`;
     return;
   }
-  select.innerHTML = mitraOrders
-    .map((o) => `<option value="${o.id}">${o.id} — ${o.customerName}</option>`)
+  select.innerHTML = activeOrders
+    .map((o) => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.id)} — ${escapeHtml(o.customerName)}</option>`)
     .join("");
 }
 
 window.initMitraLiveMap = function () {
   const select = document.getElementById("customerTrackSelect");
-  const currentOrder = mitraOrders.find((o) => o.id === select.value) || mitraOrders[0];
+  const activeOrders = getActiveTrackableOrders();
+  const currentOrder = activeOrders.find((o) => o.id === select.value) || activeOrders[0];
   if (!currentOrder) {
     document.getElementById("liveCoordsLabel").textContent = "Koordinat: -";
     return;
@@ -255,8 +269,12 @@ function renderLiveMapFallback(order) {
 
 function syncCustomerMap() {
   const orderId = document.getElementById("customerTrackSelect").value;
-  const order = mitraOrders.find((o) => o.id === orderId) || mitraOrders[0];
-  if (!order) return;
+  const activeOrders = getActiveTrackableOrders();
+  const order = activeOrders.find((o) => o.id === orderId) || activeOrders[0];
+  if (!order) {
+    document.getElementById("liveCoordsLabel").textContent = "Koordinat: -";
+    return;
+  }
 
   if (typeof window.L === "undefined") {
     renderLiveMapFallback(order);
@@ -281,6 +299,10 @@ document.getElementById("btnToggleLiveTracking").addEventListener("click", funct
   const badge = document.getElementById("liveUpdateBadge");
 
   if (!isLiveTracking) {
+    if (getActiveTrackableOrders().length === 0) {
+      alert("Belum ada pesanan aktif untuk dilacak.");
+      return;
+    }
     isLiveTracking = true;
     this.className = "btn btn-sm btn-danger";
     this.innerHTML = `<i class="bi bi-stop-circle"></i> Hentikan Live Tracking`;
@@ -317,22 +339,28 @@ window.acceptOrder = async function (orderId) {
   if (!target) return;
 
   if (target.dbId) {
-    const response = await fetch(`${MITRA_ROUTES.acceptOrderBase}/${target.dbId}/terima`, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: {
-        "Accept": "application/json",
-        "X-CSRF-TOKEN": getCsrfToken()
+    try {
+      const response = await fetch(`${MITRA_ROUTES.acceptOrderBase}/${target.dbId}/terima`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Accept": "application/json",
+          "X-CSRF-TOKEN": getCsrfToken()
+        }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        alert(data.message || "Gagal menerima pesanan.");
+        return;
       }
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      alert(data.message || "Gagal menerima pesanan.");
+    } catch (err) {
+      alert("Terjadi kesalahan koneksi saat menerima pesanan.");
       return;
     }
   }
 
   target.status = "diproses";
+  syncCustomerMapOptions();
   renderOrders();
   syncCustomerMap();
 };
@@ -364,6 +392,8 @@ window.rejectOrder = async function (orderId) {
     }
 
     target.status = "ditolak";
+    target.escrowStatus = "dikembalikan";
+    syncCustomerMapOptions();
     renderOrders();
     syncCustomerMap();
   } catch (err) {
@@ -374,6 +404,7 @@ window.rejectOrder = async function (orderId) {
 window.openProofModal = function (orderId) {
   const target = mitraOrders.find((o) => o.id === orderId);
   if (!target) return;
+  document.getElementById("proofForm").reset();
   document.getElementById("proofOrderId").value = target.id;
   document.getElementById("proofOrderInfo").textContent =
     `Pesanan ${target.id} (${target.category}) — Pelanggan: ${target.customerName}`;

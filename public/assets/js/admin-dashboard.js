@@ -59,9 +59,9 @@ function renderStats() {
     const fee = typeof tx.fee === "number" ? tx.fee : Math.round(tx.amount * 0.1);
     const share = typeof tx.share === "number" ? tx.share : (tx.amount - fee);
 
-    if (tx.escrowStatus === "ditahan") {
+    if (tx.escrowStatus === "ditahan" || tx.escrowStatus === "siap_cair") {
       escrow += tx.amount;
-    } else {
+    } else if (tx.escrowStatus === "dicairkan") {
       feeTotal += fee;
       payoutTotal += share;
     }
@@ -345,17 +345,24 @@ function renderTransactionsTable() {
 
       if (tx.escrowStatus === "siap_cair") {
         statusBadge = `<span class="badge bg-info text-dark">Siap Dicairkan</span>`;
-        actionBtn = `<button class="btn btn-sm btn-success" onclick="releasePayout(${Number(tx.dbId)})">Cairkan 90%</button>`;
+        actionBtn = `<button class="btn btn-sm btn-success" onclick="releasePayout(${Number(tx.dbId)}, this)">Cairkan 90%</button>`;
       } else if (tx.escrowStatus === "dicairkan") {
         statusBadge = `<span class="badge bg-success">Sudah Dicairkan</span>`;
         actionBtn = `<span class="small text-success"><i class="bi bi-check-circle"></i> Selesai</span>`;
+      } else if (tx.escrowStatus === "dikembalikan") {
+        statusBadge = `<span class="badge bg-danger-subtle text-danger">Dana Dikembalikan</span>`;
+        actionBtn = `<span class="small text-muted">Ditolak mitra</span>`;
       }
+
+      const proofHtml = tx.proofUrl
+        ? `<a href="${escapeHtml(tx.proofUrl)}" target="_blank" rel="noopener" class="text-decoration-none">${escapeHtml(tx.proofFile)} <i class="bi bi-box-arrow-up-right small"></i></a>`
+        : escapeHtml(tx.proofFile);
 
       return `
         <tr>
           <td>
             <div class="fw-semibold">${escapeHtml(tx.id)}</div>
-            <div class="small text-muted">Bukti: ${escapeHtml(tx.proofFile)}</div>
+            <div class="small text-muted">Bukti: ${proofHtml}</div>
           </td>
           <td>
             <div>${escapeHtml(tx.customer)} <i class="bi bi-arrow-right text-muted"></i> ${escapeHtml(tx.mitra)}</div>
@@ -372,9 +379,12 @@ function renderTransactionsTable() {
   renderStats();
 }
 
-window.releasePayout = async function (dbId) {
+window.releasePayout = async function (dbId, btnEl) {
   const tx = adminTransactions.find((item) => Number(item.dbId) === Number(dbId));
   if (!tx) return;
+
+  if (!confirm(`Cairkan dana pesanan ${tx.id} (90% ke mitra, 10% komisi platform)?`)) return;
+  if (btnEl) btnEl.disabled = true;
 
   try {
     const response = await fetch(`${ADMIN_ROUTES.transaksiBase || "/admin/transaksi"}/${dbId}/cairkan`, {
@@ -389,6 +399,7 @@ window.releasePayout = async function (dbId) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       alert(data.message || "Gagal mencairkan dana ke mitra.");
+      if (btnEl) btnEl.disabled = false;
       return;
     }
 
@@ -401,6 +412,7 @@ window.releasePayout = async function (dbId) {
     alert(data.message || "Dana berhasil dicairkan ke mitra (90%).");
   } catch (err) {
     alert("Terjadi kesalahan koneksi saat mencairkan dana.");
+    if (btnEl) btnEl.disabled = false;
   }
 };
 

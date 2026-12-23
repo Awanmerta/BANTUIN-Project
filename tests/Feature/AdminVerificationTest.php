@@ -267,4 +267,61 @@ class AdminVerificationTest extends TestCase
 
         $this->assertSame('dicairkan', $pesanan->pembayaran->fresh()->status);
     }
+
+    public function test_rejected_order_shows_dikembalikan_in_admin_and_inactive_category_is_hidden_everywhere(): void
+    {
+        $admin = Akun::query()->where('email', 'admin@bantuin.test')->firstOrFail();
+        $customer = Akun::query()->where('email', 'pengguna01@bantuin.test')->firstOrFail();
+        $mitra = Akun::query()->where('email', 'mitra01@bantuin.test')->firstOrFail();
+
+        // Buat pesanan lalu tolak oleh mitra -> pembayaran menjadi dikembalikan.
+        $createRes = $this->actingAs($customer)
+            ->postJson(route('customer.pesanan.store'), [
+                'id_teknisi' => $mitra->teknisi->id_teknisi,
+                'jadwal' => '2026-12-30 10:00',
+                'alamat' => 'Ilir Barat I, Palembang',
+            ])
+            ->assertCreated();
+
+        $orderId = (int) $createRes->json('order.dbId');
+        $pesanan = Pesanan::query()->findOrFail($orderId);
+
+        $this->actingAs($mitra)
+            ->postJson(route('mitra.pesanan.tolak', $pesanan))
+            ->assertOk();
+
+        // Admin harus melihat escrowStatus = dikembalikan (bukan ditahan).
+        $this->actingAs($admin)
+            ->get(route('admin.index'))
+            ->assertOk()
+            ->assertViewHas('adminData', function (array $adminData) use ($orderId): bool {
+                $tx = collect($adminData['adminTransactions'])->firstWhere('dbId', $orderId);
+
+                return $tx !== null && $tx['escrowStatus'] === 'dikembalikan';
+            });
+
+        // Nonaktifkan kategori Servis Pendingin Ruangan (AC).
+        $acCategoryId = $mitra->teknisi->id_kategori;
+        $this->actingAs($admin)
+            ->patchJson(route('admin.kategori.toggle', $acCategoryId))
+            ->assertOk()
+            ->assertJsonPath('category.active', false);
+
+        // Pencarian pelanggan tidak lagi menampilkan teknisi AC atau opsi kategori AC.
+        $this->actingAs($customer)
+            ->getJson(route('customer.teknisi.search'))
+            ->assertOk()
+            ->assertJsonPath('count', 2);
+
+        $this->actingAs($customer)
+            ->get(route('customer.index'))
+            ->assertOk()
+            ->assertViewHas('categories', fn (array $cats): bool => ! collect($cats)->contains('label', 'Servis Pendingin Ruangan (AC)'));
+
+        // Halaman daftar tidak lagi menampilkan kategori nonaktif.
+        auth()->logout();
+        $this->get(route('auth'))
+            ->assertOk()
+            ->assertViewHas('categories', fn ($cats): bool => ! $cats->contains('nama_kategori', 'Servis Pendingin Ruangan (AC)'));
+    }
 }

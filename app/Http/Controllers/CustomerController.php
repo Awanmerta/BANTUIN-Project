@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Akun;
+use App\Models\Kategori;
 use App\Models\Pembayaran;
 use App\Models\Pesanan;
 use App\Models\Teknisi;
@@ -59,8 +60,20 @@ class CustomerController extends Controller
             'all'
         );
 
+        $categories = Kategori::query()
+            ->where('aktif', true)
+            ->orderBy('id_kategori')
+            ->get()
+            ->map(fn (Kategori $kategori): array => [
+                'value' => self::CATEGORY_TO_FILTER[$kategori->nama_kategori] ?? $kategori->nama_kategori,
+                'label' => $kategori->nama_kategori,
+            ])
+            ->values()
+            ->all();
+
         return view('customer.index', [
             'technicians' => $technicians,
+            'categories' => $categories,
         ]);
     }
 
@@ -374,17 +387,21 @@ class CustomerController extends Controller
             ? 'Bukti tersimpan: '.basename($proofRaw)
             : 'Teknisi belum mengunggah bukti pekerjaan.';
 
+        $parts = explode(' — ', $pesanan->alamat, 2);
+        $notes = $parts[0];
+        $district = $parts[1] ?? $pesanan->alamat;
+
         return [
             'dbId' => $pesanan->id_pesanan,
             'id' => sprintf('ORD-%03d', $pesanan->id_pesanan),
             'techName' => $pesanan->teknisi?->akun?->nama ?? '-',
             'category' => $pesanan->teknisi?->kategori?->nama_kategori ?? '-',
-            'district' => $pesanan->alamat,
+            'district' => $district,
             'schedule' => $pesanan->jadwal?->format('d M Y, H:i').' WIB',
             'rate' => (float) ($pembayaran?->jumlah ?? $pesanan->total_tarif),
             'status' => $pesanan->status,
             'escrowStatus' => $escrowStatus,
-            'notes' => $pesanan->alamat,
+            'notes' => $notes,
             'proofNote' => $proofNote,
             'proofUrl' => $hasPrivateProof ? route('pesanan.bukti', ['pesanan' => $pesanan->id_pesanan]) : null,
             'rating' => $pesanan->ulasan?->rating,
@@ -406,6 +423,9 @@ class CustomerController extends Controller
         $query = Teknisi::query()
             ->terverifikasi()
             ->with(['akun', 'kategori'])
+            ->whereHas('kategori', function ($q): void {
+                $q->where('aktif', true);
+            })
             ->withCount('ulasan')
             ->withAvg('ulasan', 'rating');
 

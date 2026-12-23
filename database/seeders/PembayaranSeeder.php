@@ -15,31 +15,31 @@ class PembayaranSeeder extends Seeder
     {
         $payments = [
             [
-                'alamat' => 'Jl. Demang Lebar Daun, Ilir Barat I, Palembang',
+                'alamat' => 'AC ruang tamu tidak dingin, perlu cuci & cek freon — Jl. Demang Lebar Daun, Ilir Barat I, Palembang',
                 'jadwal' => '2026-12-18 10:00:00',
                 'status' => 'ditampung',
                 'tanggal_bayar' => '2026-12-17 14:00:00',
             ],
             [
-                'alamat' => 'Jl. R. Sukamto, Kemuning, Palembang',
+                'alamat' => 'MCB sering turun dan instalasi panel listrik perlu dicek — Jl. R. Sukamto, Kemuning, Palembang',
                 'jadwal' => '2026-12-19 14:00:00',
                 'status' => 'ditampung',
                 'tanggal_bayar' => '2026-12-18 09:30:00',
             ],
             [
-                'alamat' => 'Ilir Barat I, Kota Palembang',
+                'alamat' => 'Cuci AC split kamar tidur dan pembersihan filter — Ilir Barat I, Kota Palembang',
                 'jadwal' => '2026-12-16 09:00:00',
                 'status' => 'dicairkan',
                 'tanggal_bayar' => '2026-12-15 16:45:00',
             ],
             [
-                'alamat' => 'Ilir Barat I, Palembang',
+                'alamat' => 'Cuci AC split kamar tidur utama dan cek tekanan freon — Ilir Barat I, Palembang',
                 'jadwal' => '2026-12-20 15:00:00',
                 'status' => 'ditampung',
                 'tanggal_bayar' => '2026-12-20 08:15:00',
             ],
             [
-                'alamat' => 'Ilir Timur I, Palembang',
+                'alamat' => 'Perbaikan jalur stop kontak ruang tamu yang sering trip — Ilir Timur I, Palembang',
                 'jadwal' => '2026-12-18 10:00:00',
                 'status' => 'dicairkan',
                 'tanggal_bayar' => '2026-12-17 19:00:00',

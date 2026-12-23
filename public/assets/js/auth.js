@@ -69,15 +69,22 @@ registerRoleSelect.addEventListener("change", syncRegisterRoleUI);
 syncRegisterRoleUI();
 
 // Pratinjau video portofolio pada registrasi mitra
+let currentVideoPreviewUrl = null;
 document.getElementById("regPortfolioVideo").addEventListener("change", function () {
   const file = this.files[0];
   const box = document.getElementById("regVideoPreviewBox");
   const player = document.getElementById("regVideoPreview");
+  if (currentVideoPreviewUrl) {
+    URL.revokeObjectURL(currentVideoPreviewUrl);
+    currentVideoPreviewUrl = null;
+  }
   if (!file) {
+    player.removeAttribute("src");
     box.classList.add("d-none");
     return;
   }
-  player.src = URL.createObjectURL(file);
+  currentVideoPreviewUrl = URL.createObjectURL(file);
+  player.src = currentVideoPreviewUrl;
   box.classList.remove("d-none");
 });
 
@@ -110,7 +117,6 @@ document.getElementById("loginForm").addEventListener("submit", async function (
       return;
     }
 
-    localStorage.removeItem("bantuin_session");
     showFeedback(data.message || `Berhasil masuk sebagai ${role.toUpperCase()}. Mengalihkan ke portal...`, "success");
     window.location.href = data.redirect || ROLE_ROUTES[role] || ROLE_ROUTES.customer;
   } catch (err) {
@@ -170,7 +176,6 @@ document.getElementById("registerForm").addEventListener("submit", async functio
       return;
     }
 
-    localStorage.removeItem("bantuin_session");
     showFeedback(
       data.message || "Pendaftaran berhasil. Mengalihkan ke portal...",
       role === "mitra" ? "warning" : "success"

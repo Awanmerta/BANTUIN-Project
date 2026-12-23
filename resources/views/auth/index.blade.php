@@ -14,7 +14,7 @@
   <!-- HEADER BIRU KONSISTEN DENGAN PORTAL BANTUIN! -->
   <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
     <div class="container">
-      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ route('customer.index') }}">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ route('auth') }}">
         <i class="bi bi-tools text-warning"></i> Bantuin!
         <span class="badge bg-warning text-dark fs-7">Autentikasi</span>
       </a>
@@ -93,11 +93,7 @@
                     <input type="password" id="loginPassword" class="form-control" value="bantuin123" required />
                   </div>
 
-                  <div class="col-12 d-flex justify-content-between align-items-center small">
-                    <div class="form-check">
-                      <input class="form-check-input" type="checkbox" id="rememberSession" checked />
-                      <label class="form-check-label" for="rememberSession">Simpan sesi lokal (dummy)</label>
-                    </div>
+                  <div class="col-12 d-flex justify-content-end align-items-center small">
                     <span class="text-muted">Redirect otomatis ke portal role</span>
                   </div>
 
@@ -125,17 +121,17 @@
 
                   <div class="col-12 col-md-6">
                     <label class="form-label small fw-semibold">Nama Lengkap</label>
-                    <input type="text" id="regName" class="form-control" placeholder="Contoh: M. Hafizh" required />
+                    <input type="text" id="regName" class="form-control" maxlength="100" placeholder="Contoh: M. Hafizh" required />
                   </div>
 
                   <div class="col-12 col-md-6">
                     <label class="form-label small fw-semibold">Email</label>
-                    <input type="email" id="regEmail" class="form-control" placeholder="nama@email.com" required />
+                    <input type="email" id="regEmail" class="form-control" maxlength="100" placeholder="nama@email.com" required />
                   </div>
 
                   <div class="col-12 col-md-6">
                     <label class="form-label small fw-semibold">No. HP / WhatsApp</label>
-                    <input type="tel" id="regPhone" class="form-control" placeholder="0812xxxxxxxx" required />
+                    <input type="tel" id="regPhone" class="form-control" maxlength="15" placeholder="0812xxxxxxxx" required />
                   </div>
 
                   <div class="col-12 col-md-6">
@@ -145,7 +141,7 @@
 
                   <div class="col-12 col-md-6">
                     <label class="form-label small fw-semibold">Kecamatan / Area (Kota Palembang)</label>
-                    <input type="text" id="regDistrict" class="form-control" placeholder="Contoh: Ilir Barat I, Kota Palembang" required />
+                    <input type="text" id="regDistrict" class="form-control" maxlength="100" placeholder="Contoh: Ilir Barat I, Kota Palembang" required />
                   </div>
 
                   <!-- FIELD KHUSUS REGISTRASI MITRA (DOKUMEN & VIDEO PORTOFOLIO) -->
@@ -158,9 +154,9 @@
                         <div class="col-12 col-md-6">
                           <label class="form-label small fw-semibold">Kategori Keahlian Utama</label>
                           <select id="regCategory" class="form-select">
-                            <option value="Instalasi Listrik">Instalasi Listrik</option>
-                            <option value="Servis AC">Servis Pendingin Ruangan (AC)</option>
-                            <option value="Perbaikan Komputer">Perbaikan Perangkat Komputer</option>
+                            @foreach ($categories as $category)
+                              <option value="{{ $category->nama_kategori }}">{{ $category->nama_kategori }}</option>
+                            @endforeach
                           </select>
                         </div>
                         <div class="col-12 col-md-6">

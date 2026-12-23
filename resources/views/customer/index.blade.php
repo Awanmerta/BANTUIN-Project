@@ -16,7 +16,7 @@
   <!-- NAVBAR KHUSUS PERAN PELANGGAN -->
   <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top shadow-sm">
     <div class="container">
-      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ route('customer.index') }}">
         <i class="bi bi-tools"></i> Bantuin!
         <span class="badge bg-warning text-dark fs-7">Portal Pelanggan</span>
       </a>
@@ -51,9 +51,9 @@
           <label class="form-label fw-semibold small text-secondary">Kategori Jasa</label>
           <select id="filterCategory" class="form-select">
             <option value="all">Semua Kategori Jasa</option>
-            <option value="Instalasi Listrik">Instalasi Listrik</option>
-            <option value="Servis AC">Servis Pendingin Ruangan (AC)</option>
-            <option value="Perbaikan Komputer">Perbaikan Perangkat Komputer</option>
+            @foreach ($categories as $category)
+              <option value="{{ $category['value'] }}">{{ $category['label'] }}</option>
+            @endforeach
           </select>
         </div>
 
@@ -159,7 +159,7 @@
           </div>
           <div class="mb-3">
             <label class="form-label small fw-semibold">Keluhan / Detail Pekerjaan</label>
-            <textarea id="bookingNotes" class="form-control" rows="2" placeholder="Contoh: AC kamar tidak dingin, perlu cuci & cek freon" required></textarea>
+            <textarea id="bookingNotes" class="form-control" rows="2" maxlength="255" placeholder="Contoh: AC kamar tidak dingin, perlu cuci & cek freon" required></textarea>
           </div>
         </div>
         <div class="modal-footer">

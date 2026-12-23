@@ -14,7 +14,7 @@ class UlasanSeeder extends Seeder
     public function run(): void
     {
         $pesanan = Pesanan::query()
-            ->where('alamat', 'Ilir Barat I, Kota Palembang')
+            ->where('alamat', 'Cuci AC split kamar tidur dan pembersihan filter — Ilir Barat I, Kota Palembang')
             ->where('jadwal', '2026-12-16 09:00:00')
             ->firstOrFail();
 

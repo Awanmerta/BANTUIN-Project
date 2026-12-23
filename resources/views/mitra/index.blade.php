@@ -15,7 +15,7 @@
   <!-- NAVBAR / HEADER BIRU KHUSUS PERAN TEKNISI (MITRA) -->
   <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top shadow-sm">
     <div class="container">
-      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="#">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ route('mitra.index') }}">
         <i class="bi bi-wrench-adjustable-circle text-warning"></i> Bantuin!
         <span class="badge bg-warning text-dark fs-7">Portal Teknisi (Mitra)</span>
       </a>
@@ -54,7 +54,7 @@
                 <i class="bi bi-patch-check-fill"></i> Status Verifikasi: Terverifikasi Admin
               </span>
               <span class="text-muted">•</span>
-              <span class="text-muted">Tarif Dasar Jasa: <strong id="mitraBaseRateLabel">Rp200.000</strong></span>
+              <span class="text-muted">Tarif Dasar Jasa: <strong id="mitraBaseRateLabel">Rp0</strong></span>
             </div>
           </div>
 
@@ -73,7 +73,7 @@
           <div class="card border-0 shadow-sm h-100">
             <div class="card-body">
               <div class="small text-muted">Dana Ditampung Sistem (Escrow)</div>
-              <div class="fs-5 fw-bold text-primary mt-1" id="statEscrow">Rp 400.000</div>
+              <div class="fs-5 fw-bold text-primary mt-1" id="statEscrow">Rp 0</div>
               <small class="text-muted">Menunggu penyelesaian & konfirmasi</small>
             </div>
           </div>
@@ -102,7 +102,7 @@
       <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
           <h6 class="fw-bold mb-0"><i class="bi bi-list-task text-primary me-1"></i> Pesanan Masuk & Jadwal Layanan</h6>
-          <span class="badge bg-dark" id="ordersCountBadge">2 Pesanan</span>
+          <span class="badge bg-dark" id="ordersCountBadge">0 Pesanan</span>
         </div>
         <div class="card-body" id="ordersContainer">
           <!-- Dirender lewat mitra-dashboard.js -->
@@ -122,8 +122,7 @@
           </div>
           <div class="d-flex flex-wrap align-items-center gap-2">
             <select id="customerTrackSelect" class="form-select form-select-sm" style="width: auto;">
-              <option value="ORD-101">ORD-101 — Budi Santoso (Ilir Barat I)</option>
-              <option value="ORD-102">ORD-102 — Siti Rahmawati (Kemuning)</option>
+              <option value="">Belum ada pesanan aktif</option>
             </select>
             <button id="btnToggleLiveTracking" type="button" class="btn btn-sm btn-primary">
               <i class="bi bi-broadcast"></i> Mulai Live Tracking
@@ -134,7 +133,7 @@
           <div id="customerLiveMap" class="live-map-container"></div>
         </div>
         <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 small">
-          <span id="liveCoordsLabel" class="text-muted">Koordinat: -2.9831, 104.7365</span>
+          <span id="liveCoordsLabel" class="text-muted">Koordinat: -</span>
           <span id="liveUpdateBadge" class="badge bg-secondary-subtle text-secondary">Siaga (Polling / Simulasi)</span>
         </div>
       </div>
@@ -157,14 +156,10 @@
             <label class="form-label small fw-semibold">Bukti Foto atau Video Hasil Pekerjaan</label>
             <input type="file" id="proofMediaFile" class="form-control" accept="image/*,video/*" required />
           </div>
-          <div class="mb-3">
-            <label class="form-label small fw-semibold">Catatan Pekerjaan</label>
-            <textarea id="proofNotes" class="form-control" rows="2" placeholder="Contoh: Unit AC sudah dibersihkan, tekanan freon normal, dan berfungsi baik."></textarea>
-          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn btn-primary">Simpan Bukti & Selesaikan</button>
+          <button type="submit" class="btn btn-primary">Simpan Bukti Pekerjaan</button>
         </div>
       </form>
     </div>

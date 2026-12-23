@@ -79,7 +79,7 @@
           </div>
           <div class="mb-3">
             <label class="form-label small fw-semibold">Ulasan Anda</label>
-            <textarea id="reviewComment" class="form-control" rows="3" placeholder="Ceritakan pengalaman layanan teknisi ini..." required></textarea>
+            <textarea id="reviewComment" class="form-control" rows="3" maxlength="1000" placeholder="Ceritakan pengalaman layanan teknisi ini..." required></textarea>
           </div>
         </div>
         <div class="modal-footer">

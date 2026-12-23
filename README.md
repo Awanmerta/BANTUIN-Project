@@ -1,58 +1,83 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Bantuin!
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Bantuin!** adalah aplikasi web penyewaan jasa teknisi dan tenaga bantuan berbasis lokasi di **Kota Palembang**, dibangun dengan Laravel sebagai proyek perancangan sistem (Program Studi Manajemen Informatika, Politeknik Negeri Sriwijaya).
 
-## About Laravel
+Aplikasi ini menghubungkan tiga peran dalam satu platform: **Pelanggan (Customer)**, **Teknisi (Mitra)**, dan **Admin**.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Autentikasi Multi-Role** — Registrasi (pelanggan & mitra dengan unggah berkas), login, dan logout menggunakan tabel `akun` dengan perlindungan middleware per peran.
+- **Portal Pelanggan (`/customer`)**
+  - Pencarian teknisi terverifikasi berdasarkan **jarak terdekat** (rumus Haversine dari titik area Palembang atau GPS).
+  - Peta interaktif **Leaflet + OpenStreetMap** (dengan fallback daftar lokasi saat offline).
+  - Filter kategori jasa aktif dan ketersediaan, serta rating/ulasan langsung dari tabel `ulasan`.
+  - Pemesanan terjadwal dengan skema **escrow** otomatis (90% pendapatan mitra, 10% komisi platform).
+  - Pemantauan pesanan aktif (`/customer/pesanan`), konfirmasi selesai & pencairan dana, serta riwayat + pemberian rating/ulasan (`/customer/riwayat`).
+- **Portal Teknisi / Mitra (`/mitra`)**
+  - Status verifikasi admin dan toggle ketersediaan tersimpan ke database.
+  - Terima atau tolak pesanan masuk (menolak pesanan mengembalikan status pembayaran menjadi `dikembalikan`).
+  - Unggah bukti foto/video pekerjaan ke disk privat (`storage/app/private`).
+  - Ringkasan bagi hasil (90%/10%) dan peta lokasi pelanggan.
+- **Portal Admin (`/admin`)**
+  - Verifikasi pendaftaran mitra (setuju/tolak) beserta pratinjau dokumen dan video portofolio privat (khusus admin).
+  - Kelola kategori jasa (tambah kategori baru & aktif/nonaktifkan).
+  - Pemantauan transaksi, bukti pekerjaan privat, dan pencairan dana escrow (90%/10%).
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Teknologi
 
-## Learning Laravel
+- **Backend**: Laravel 13, PHP `^8.3` (dikembangkan pada PHP 8.6), MySQL
+- **Frontend**: Blade, Bootstrap 5.3, Bootstrap Icons, Leaflet 1.9.4 + OpenStreetMap
+- **Testing & Format**: PHPUnit 12, Laravel Pint
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Struktur Database
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Tabel utama sesuai ERD & kamus data (`docs/ERD_Bantuin.png`, `docs/proposal.md`):
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+`akun` · `kategori` · `teknisi` · `pesanan` · `pembayaran` · `ulasan`
 
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Instalasi Lokal
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+cp .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Atur koneksi database MySQL pada file `.env`, lalu jalankan:
 
-## Contributing
+```bash
+php artisan migrate --seed
+php artisan serve
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Buka aplikasi di `http://127.0.0.1:8000`.
 
-## Code of Conduct
+> File unggahan sensitif (KTP, ijazah, sertifikat, video portofolio, dan bukti pekerjaan) disimpan di disk privat `storage/app/private/` dan tidak ikut masuk ke Git.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Akun Demo (Seeder)
 
-## Security Vulnerabilities
+Kata sandi untuk semua akun seed: **`bantuin123`**
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Peran | Email | Keterangan |
+| --- | --- | --- |
+| Admin | `admin@bantuin.test` | Admin Bantuin! |
+| Pelanggan | `pengguna01@bantuin.test` | Budi Santoso |
+| Pelanggan | `pengguna02@bantuin.test` | Siti Rahmawati |
+| Pelanggan | `pengguna03@bantuin.test` | Nadia Putri |
+| Mitra | `mitra01@bantuin.test` | Ahmad Fauzi, S.T. (Terverifikasi, Servis AC) |
+| Mitra | `mitra02@bantuin.test` | Rizky Pratama (Terverifikasi, Instalasi Listrik) |
+| Mitra | `mitra03@bantuin.test` | Dedi Kurniawan (Terverifikasi, Tidak Tersedia) |
+| Mitra | `mitra04@bantuin.test` | Hendra Saputra (Terverifikasi, Servis AC) |
+| Mitra | `mitra05@bantuin.test` | Hendra Wijaya (Menunggu Verifikasi) |
 
-## License
+## Pengujian
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php artisan test --compact
+```
+
+## Dokumentasi Terkait
+
+- `docs/proposal.md` — proposal perancangan sistem dan kamus data
+- `docs/ERD_Bantuin.png` — diagram ERD
+- `docs/Bantuin_Rekap_vs_Laporan.xlsx` — rekap implementasi vs laporan

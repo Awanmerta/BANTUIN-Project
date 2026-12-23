@@ -19,7 +19,6 @@ function escapeHtml(value) {
 let userCoords = { lat: -2.9856, lng: 104.7327 }; // Default: Ilir Barat I, Palembang
 let leafletMap = null;
 let mapMarkers = [];
-let selectedTechForOrder = null;
 
 // Rumus Haversine fallback saat belum ada respons server
 function calculateDistanceKm(lat1, lon1, lat2, lon2) {
@@ -258,7 +257,7 @@ window.openProfileModal = function (techId) {
   const tech = techniciansData.find((t) => t.id === techId);
   if (!tech) return;
 
-  selectedTechForOrder = tech;
+  selectedTechForOrder = null;
   document.getElementById("profileModalTitle").textContent = `${tech.name} — ${tech.category}`;
   document.getElementById("profileModalBody").innerHTML = `
     <div class="row g-3">
@@ -277,7 +276,7 @@ window.openProfileModal = function (techId) {
         ${
           tech.videoUrl
             ? `<video class="w-100 rounded border" controls>
-                 <source src="${escapeHtml(tech.videoUrl)}" type="video/mp4" />
+                 <source src="${escapeHtml(tech.videoUrl)}" />
                  Browser Anda tidak mendukung pemutaran video.
                </video>`
             : `<div class="p-3 bg-light rounded border small text-muted">Video portofolio dikelola privat oleh admin.</div>`
@@ -295,17 +294,24 @@ window.openProfileModal = function (techId) {
   new bootstrap.Modal(document.getElementById("modalProfile")).show();
 };
 
+// Format tanggal lokal YYYY-MM-DDTHH:mm agar sesuai zona waktu browser (bukan UTC)
+function toLocalDatetimeInputValue(date) {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 // Modal Pemesanan Terjadwal & Validasi Waktu (KF-06 & 3.5.5)
 window.openBookingModal = function (techId) {
   const tech = techniciansData.find((t) => t.id === techId);
   if (!tech) return;
 
+  document.getElementById("bookingForm").reset();
   document.getElementById("bookingTechId").value = tech.id;
   document.getElementById("bookingTechSummary").value = `${tech.name} (${tech.category}) — ${formatRupiah(tech.rate)}`;
 
-  // Validasi jadwal minimal 1 jam dari sekarang agar tidak memilih waktu lampau
+  // Validasi jadwal minimal 1 jam dari sekarang dalam waktu lokal agar tidak memilih waktu lampau
   const minDate = new Date(Date.now() + 60 * 60 * 1000);
-  document.getElementById("bookingSchedule").min = minDate.toISOString().slice(0, 16);
+  document.getElementById("bookingSchedule").min = toLocalDatetimeInputValue(minDate);
 
   new bootstrap.Modal(document.getElementById("modalBooking")).show();
 };

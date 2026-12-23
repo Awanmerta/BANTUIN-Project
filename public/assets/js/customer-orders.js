@@ -51,12 +51,17 @@ function renderActiveOrders() {
       const rate = Number(o.rate || 0);
       const mitraShare = rate * 0.9;
       const platformFee = rate * 0.1;
+      const statusBadge =
+        o.status === "dikerjakan"
+          ? `<span class="badge bg-info-subtle text-info-emphasis mb-1">Sedang Dikerjakan</span>`
+          : `<span class="badge bg-secondary-subtle text-secondary mb-1">Menunggu Konfirmasi</span>`;
       return `
       <div class="card border-0 shadow-sm">
         <div class="card-body">
           <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
             <div>
               <span class="badge bg-primary-subtle text-primary mb-1">${escapeHtml(o.id)}</span>
+              ${statusBadge}
               <span class="badge bg-warning text-dark mb-1"><i class="bi bi-shield-lock"></i> ${escapeHtml(o.escrowStatus)}</span>
               <h6 class="fw-bold mb-0">${escapeHtml(o.techName)} — ${escapeHtml(o.category)}</h6>
               <small class="text-muted"><i class="bi bi-calendar-event"></i> ${escapeHtml(o.schedule)} &bull; <i class="bi bi-geo-alt"></i> ${escapeHtml(o.district)}</small>
@@ -195,6 +200,7 @@ window.openReviewModal = function (orderId) {
   if (!o) return;
   document.getElementById("reviewOrderId").value = o.id;
   document.getElementById("reviewTechName").value = `${o.techName} (${o.category})`;
+  document.getElementById("reviewRating").value = "5";
   document.getElementById("reviewComment").value = "";
   new bootstrap.Modal(document.getElementById("modalReview")).show();
 };
