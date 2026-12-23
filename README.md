@@ -4,6 +4,8 @@
 
 Aplikasi ini menghubungkan tiga peran dalam satu platform: **Pelanggan (Customer)**, **Teknisi (Mitra)**, dan **Admin**.
 
+> **Status Project:** Repositori ini **100% merupakan prototipe kasar** untuk keperluan tugas/demo perancangan sistem dan **tidak akan dilanjutkan pengembangannya** (kecuali dilakukan *overhaul* menyeluruh atau dibuat ulang dari awal). Tidak ditujukan untuk penggunaan produksi.
+
 ## Fitur Utama
 
 - **Autentikasi Multi-Role** — Registrasi (pelanggan & mitra dengan unggah berkas), login, dan logout menggunakan tabel `akun` dengan perlindungan middleware per peran.
