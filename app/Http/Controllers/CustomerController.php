@@ -235,32 +235,34 @@ class CustomerController extends Controller
             ], 403);
         }
 
-        if ($pesanan->status === 'selesai') {
-            return response()->json([
-                'message' => 'Pesanan ini sudah dikonfirmasi selesai sebelumnya.',
-            ], 422);
-        }
+        $error = DB::transaction(function () use ($pesanan): ?JsonResponse {
+            $locked = Pesanan::query()->lockForUpdate()->findOrFail($pesanan->id_pesanan);
 
-        if ($pesanan->status === 'ditolak') {
-            return response()->json([
-                'message' => 'Pesanan yang ditolak tidak dapat diselesaikan.',
-            ], 422);
-        }
+            if ($locked->status === 'selesai') {
+                return response()->json([
+                    'message' => 'Pesanan ini sudah dikonfirmasi selesai sebelumnya.',
+                ], 422);
+            }
 
-        DB::transaction(function () use ($pesanan): void {
-            $pesanan->status = 'selesai';
-            $pesanan->save();
+            if ($locked->status === 'ditolak') {
+                return response()->json([
+                    'message' => 'Pesanan yang ditolak tidak dapat diselesaikan.',
+                ], 422);
+            }
 
-            $pembayaran = $pesanan->pembayaran()->first();
+            $locked->status = 'selesai';
+            $locked->save();
+
+            $pembayaran = $locked->pembayaran()->lockForUpdate()->first();
             if ($pembayaran) {
                 $pembayaran->status = 'dicairkan';
                 $pembayaran->save();
             } else {
-                $totalTarif = (float) $pesanan->total_tarif;
+                $totalTarif = (float) $locked->total_tarif;
                 $komisi = round($totalTarif * 0.10, 2);
 
                 Pembayaran::query()->create([
-                    'id_pesanan' => $pesanan->id_pesanan,
+                    'id_pesanan' => $locked->id_pesanan,
                     'jumlah' => $totalTarif,
                     'komisi' => $komisi,
                     'pendapatan_mitra' => $totalTarif - $komisi,
@@ -268,8 +270,15 @@ class CustomerController extends Controller
                     'tanggal_bayar' => now(),
                 ]);
             }
+
+            return null;
         });
 
+        if ($error !== null) {
+            return $error;
+        }
+
+        $pesanan->refresh();
         $pesanan->load(['teknisi.akun', 'teknisi.kategori', 'pembayaran', 'ulasan']);
 
         return response()->json([
@@ -315,13 +324,36 @@ class CustomerController extends Controller
             'komentar.max' => 'Ulasan maksimal 1000 karakter.',
         ]);
 
-        Ulasan::query()->create([
-            'id_pesanan' => $pesanan->id_pesanan,
-            'rating' => $validated['rating'],
-            'komentar' => $validated['komentar'],
-            'tanggal' => now(),
-        ]);
+        $reviewError = DB::transaction(function () use ($pesanan, $validated): ?JsonResponse {
+            $locked = Pesanan::query()->lockForUpdate()->findOrFail($pesanan->id_pesanan);
 
+            if ($locked->status !== 'selesai') {
+                return response()->json([
+                    'message' => 'Rating dan ulasan hanya dapat diberikan untuk pesanan yang sudah selesai.',
+                ], 422);
+            }
+
+            if ($locked->ulasan()->exists()) {
+                return response()->json([
+                    'message' => 'Pesanan ini sudah pernah diberi ulasan.',
+                ], 422);
+            }
+
+            Ulasan::query()->create([
+                'id_pesanan' => $locked->id_pesanan,
+                'rating' => $validated['rating'],
+                'komentar' => $validated['komentar'],
+                'tanggal' => now(),
+            ]);
+
+            return null;
+        });
+
+        if ($reviewError !== null) {
+            return $reviewError;
+        }
+
+        $pesanan->refresh();
         $pesanan->load(['teknisi.akun', 'teknisi.kategori', 'pembayaran', 'ulasan']);
 
         return response()->json([

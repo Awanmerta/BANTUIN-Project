@@ -32,11 +32,11 @@ class OrderLifecycleTest extends TestCase
         $otherCustomer = Akun::query()->where('email', 'pengguna02@bantuin.test')->firstOrFail();
         $ahmad = $mitra->teknisi;
 
-        // 1. Pelanggan memesan Ahmad Fauzi untuk 24 Des 2026 18:17.
+        // 1. Pelanggan memesan Ahmad Fauzi untuk jadwal mendatang.
         $createRes = $this->actingAs($customer)
             ->postJson(route('customer.pesanan.store'), [
                 'id_teknisi' => $ahmad->id_teknisi,
-                'jadwal' => '2026-12-24 18:17',
+                'jadwal' => now()->addDays(2)->format('Y-m-d 18:17'),
                 'alamat' => 'Cuci AC ruang keluarga, Ilir Barat I',
             ])
             ->assertCreated();
@@ -123,7 +123,7 @@ class OrderLifecycleTest extends TestCase
         $createRes = $this->actingAs($customer)
             ->postJson(route('customer.pesanan.store'), [
                 'id_teknisi' => $mitra->teknisi->id_teknisi,
-                'jadwal' => '2026-12-25 10:00',
+                'jadwal' => now()->addDays(3)->format('Y-m-d 10:00'),
                 'alamat' => 'Cek freon AC, Ilir Barat I',
             ])
             ->assertCreated();
@@ -160,7 +160,7 @@ class OrderLifecycleTest extends TestCase
         $this->actingAs($customer)
             ->postJson(route('customer.pesanan.store'), [
                 'id_teknisi' => $pendingTeknisi->id_teknisi,
-                'jadwal' => '2026-12-26 09:00',
+                'jadwal' => now()->addDays(4)->format('Y-m-d 09:00'),
                 'alamat' => 'Tes mitra pending',
             ])
             ->assertForbidden();
@@ -169,7 +169,7 @@ class OrderLifecycleTest extends TestCase
         $this->actingAs($customer)
             ->postJson(route('customer.pesanan.store'), [
                 'id_teknisi' => $unavailableTeknisi->id_teknisi,
-                'jadwal' => '2026-12-26 09:00',
+                'jadwal' => now()->addDays(4)->format('Y-m-d 09:00'),
                 'alamat' => 'Tes mitra sibuk',
             ])
             ->assertStatus(422);
@@ -184,7 +184,7 @@ class OrderLifecycleTest extends TestCase
         $createRes = $this->actingAs($customer)
             ->postJson(route('customer.pesanan.store'), [
                 'id_teknisi' => $mitra->teknisi->id_teknisi,
-                'jadwal' => '2026-12-27 14:00',
+                'jadwal' => now()->addDays(5)->format('Y-m-d 14:00'),
                 'alamat' => 'Kemuning, Palembang',
             ])
             ->assertCreated();
@@ -272,7 +272,7 @@ class OrderLifecycleTest extends TestCase
         $orderRes = $this->actingAs($customer)
             ->postJson(route('customer.pesanan.store'), [
                 'id_teknisi' => $mitra->teknisi->id_teknisi,
-                'jadwal' => '2026-12-28 09:00',
+                'jadwal' => now()->addDays(6)->format('Y-m-d 09:00'),
                 'alamat' => 'Jl. Basuki Rahmat, Kemuning',
             ])
             ->assertCreated();

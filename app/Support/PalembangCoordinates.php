@@ -153,6 +153,7 @@ class PalembangCoordinates
         $a = sin($dLat / 2) * sin($dLat / 2)
             + cos(deg2rad($lat1)) * cos(deg2rad($lat2))
             * sin($dLon / 2) * sin($dLon / 2);
+        $a = min(1.0, max(0.0, $a));
 
         $c = 2 * atan2(sqrt($a), sqrt(1 - $a));
 

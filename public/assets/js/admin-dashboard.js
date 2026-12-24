@@ -152,8 +152,20 @@ window.openInspectModal = function (mitraId) {
       </div>
     </div>`;
 
-  new bootstrap.Modal(document.getElementById("modalInspectMitra")).show();
+  bootstrap.Modal.getOrCreateInstance(document.getElementById("modalInspectMitra")).show();
 };
+
+const modalInspectMitraEl = document.getElementById("modalInspectMitra");
+if (modalInspectMitraEl) {
+  modalInspectMitraEl.addEventListener("hidden.bs.modal", () => {
+    modalInspectMitraEl.querySelectorAll("video").forEach((video) => {
+      video.pause();
+      video.querySelectorAll("source").forEach((source) => source.removeAttribute("src"));
+      video.removeAttribute("src");
+      video.load();
+    });
+  });
+}
 
 async function updateMitraStatus(status) {
   const target = mitraApplications.find((m) => m.id === inspectingMitraId);
@@ -226,7 +238,7 @@ function renderCategoriesTable() {
           </span>
         </td>
         <td class="text-end">
-          <button class="btn btn-sm btn-outline-secondary" onclick="toggleCategory(${Number(cat.id)})">
+          <button class="btn btn-sm btn-outline-secondary" onclick="toggleCategory(${Number(cat.id)}, this)">
             ${cat.active ? "Nonaktifkan" : "Aktifkan"}
           </button>
         </td>
@@ -235,9 +247,10 @@ function renderCategoriesTable() {
     .join("");
 }
 
-window.toggleCategory = async function (kategoriId) {
+window.toggleCategory = async function (kategoriId, btnEl) {
   const target = serviceCategories.find((c) => Number(c.id) === Number(kategoriId));
   if (!target) return;
+  if (btnEl) btnEl.disabled = true;
 
   try {
     const response = await fetch(`${ADMIN_ROUTES.kategoriBase || "/admin/kategori"}/${kategoriId}/toggle`, {
@@ -252,6 +265,7 @@ window.toggleCategory = async function (kategoriId) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       alert(data.message || "Gagal memperbarui status kategori.");
+      if (btnEl) btnEl.disabled = false;
       return;
     }
 
@@ -267,6 +281,7 @@ window.toggleCategory = async function (kategoriId) {
     renderCategoriesTable();
   } catch (err) {
     alert("Terjadi kesalahan koneksi saat mengubah status kategori.");
+    if (btnEl) btnEl.disabled = false;
   }
 };
 

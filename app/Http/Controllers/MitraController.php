@@ -125,14 +125,24 @@ class MitraController extends Controller
             return $error;
         }
 
-        if ($pesanan->status !== 'menunggu') {
-            return response()->json([
-                'message' => 'Pesanan tidak dapat diterima pada status saat ini.',
-            ], 422);
-        }
+        $error = DB::transaction(function () use ($pesanan): ?JsonResponse {
+            $locked = Pesanan::query()->lockForUpdate()->findOrFail($pesanan->id_pesanan);
 
-        $pesanan->status = 'dikerjakan';
-        $pesanan->save();
+            if ($locked->status !== 'menunggu') {
+                return response()->json([
+                    'message' => 'Pesanan tidak dapat diterima pada status saat ini.',
+                ], 422);
+            }
+
+            $locked->status = 'dikerjakan';
+            $locked->save();
+
+            return null;
+        });
+
+        if ($error !== null) {
+            return $error;
+        }
 
         return response()->json([
             'message' => 'Pesanan berhasil diterima.',
@@ -150,22 +160,30 @@ class MitraController extends Controller
             return $error;
         }
 
-        if ($pesanan->status !== 'menunggu') {
-            return response()->json([
-                'message' => 'Hanya pesanan berstatus menunggu yang dapat ditolak.',
-            ], 422);
-        }
+        $error = DB::transaction(function () use ($pesanan): ?JsonResponse {
+            $locked = Pesanan::query()->lockForUpdate()->findOrFail($pesanan->id_pesanan);
 
-        DB::transaction(function () use ($pesanan): void {
-            $pesanan->status = 'ditolak';
-            $pesanan->save();
+            if ($locked->status !== 'menunggu') {
+                return response()->json([
+                    'message' => 'Hanya pesanan berstatus menunggu yang dapat ditolak.',
+                ], 422);
+            }
 
-            $pembayaran = $pesanan->pembayaran()->first();
+            $locked->status = 'ditolak';
+            $locked->save();
+
+            $pembayaran = $locked->pembayaran()->lockForUpdate()->first();
             if ($pembayaran && $pembayaran->status === 'ditampung') {
                 $pembayaran->status = 'dikembalikan';
                 $pembayaran->save();
             }
+
+            return null;
         });
+
+        if ($error !== null) {
+            return $error;
+        }
 
         return response()->json([
             'message' => 'Pesanan berhasil ditolak.',
@@ -197,9 +215,20 @@ class MitraController extends Controller
             'bukti.max' => 'Ukuran file bukti maksimal 20 MB.',
         ]);
 
+        $oldProof = trim((string) $pesanan->bukti);
         $path = $request->file('bukti')->store('bukti', 'local');
         $pesanan->bukti = $path;
         $pesanan->save();
+
+        if (
+            $oldProof !== ''
+            && $oldProof !== $path
+            && str_starts_with($oldProof, 'bukti/')
+            && ! str_contains($oldProof, '..')
+            && Storage::disk('local')->exists($oldProof)
+        ) {
+            Storage::disk('local')->delete($oldProof);
+        }
 
         return response()->json([
             'message' => 'Bukti pekerjaan berhasil diunggah. Menunggu konfirmasi selesai dari pelanggan.',

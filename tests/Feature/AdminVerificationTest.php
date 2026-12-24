@@ -242,7 +242,7 @@ class AdminVerificationTest extends TestCase
         $createRes = $this->actingAs($customer)
             ->postJson(route('customer.pesanan.store'), [
                 'id_teknisi' => $mitra->teknisi->id_teknisi,
-                'jadwal' => '2026-12-29 10:00',
+                'jadwal' => now()->addDays(7)->format('Y-m-d 10:00'),
                 'alamat' => 'Ilir Barat I, Palembang',
             ])
             ->assertCreated();
@@ -278,7 +278,7 @@ class AdminVerificationTest extends TestCase
         $createRes = $this->actingAs($customer)
             ->postJson(route('customer.pesanan.store'), [
                 'id_teknisi' => $mitra->teknisi->id_teknisi,
-                'jadwal' => '2026-12-30 10:00',
+                'jadwal' => now()->addDays(8)->format('Y-m-d 10:00'),
                 'alamat' => 'Ilir Barat I, Palembang',
             ])
             ->assertCreated();

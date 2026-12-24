@@ -12,7 +12,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -181,43 +183,61 @@ class AuthController extends Controller
             }
         }
 
-        $akun = DB::transaction(function () use ($request, $validated, $isMitra, $kategori): Akun {
-            $akun = Akun::query()->create([
-                'nama' => $validated['nama'],
-                'email' => $validated['email'],
-                'password' => $validated['password'],
-                'no_hp' => $validated['no_hp'],
-                'peran' => self::ROLE_TO_PERAN[$validated['role']],
-            ]);
+        $storedPaths = [];
 
-            if ($isMitra && $kategori instanceof Kategori) {
-                $dokumenPaths = [
-                    $request->file('sertifikat')->store('dokumen', 'local'),
-                    $request->file('ktp')->store('dokumen', 'local'),
-                    $request->file('ijazah')->store('dokumen', 'local'),
-                ];
+        try {
+            $akun = DB::transaction(function () use ($request, $validated, $isMitra, $kategori, &$storedPaths): Akun {
+                $akun = Akun::query()->create([
+                    'nama' => $validated['nama'],
+                    'email' => $validated['email'],
+                    'password' => $validated['password'],
+                    'no_hp' => $validated['no_hp'],
+                    'peran' => self::ROLE_TO_PERAN[$validated['role']],
+                ]);
 
-                if ($request->hasFile('dokumen_pendukung')) {
-                    $dokumenPaths[] = $request->file('dokumen_pendukung')->store('dokumen', 'local');
+                if ($isMitra && $kategori instanceof Kategori) {
+                    $sertifikatPath = $request->file('sertifikat')->store('dokumen', 'local');
+                    $storedPaths[] = $sertifikatPath;
+                    $ktpPath = $request->file('ktp')->store('dokumen', 'local');
+                    $storedPaths[] = $ktpPath;
+                    $ijazahPath = $request->file('ijazah')->store('dokumen', 'local');
+                    $storedPaths[] = $ijazahPath;
+
+                    $dokumenPaths = [$sertifikatPath, $ktpPath, $ijazahPath];
+
+                    if ($request->hasFile('dokumen_pendukung')) {
+                        $pendukungPath = $request->file('dokumen_pendukung')->store('dokumen', 'local');
+                        $storedPaths[] = $pendukungPath;
+                        $dokumenPaths[] = $pendukungPath;
+                    }
+
+                    $videoPath = $request->file('video_portofolio')->store('video', 'local');
+                    $storedPaths[] = $videoPath;
+
+                    Teknisi::query()->create([
+                        'id_akun' => $akun->id_akun,
+                        'id_kategori' => $kategori->id_kategori,
+                        'keahlian' => $kategori->nama_kategori,
+                        'tarif' => $validated['tarif'],
+                        'lokasi' => PalembangCoordinates::resolveToString($validated['lokasi']),
+                        'ketersediaan' => 'tidak',
+                        'dokumen' => implode(',', $dokumenPaths),
+                        'video_portofolio' => $videoPath,
+                        'status_verifikasi' => 'menunggu',
+                    ]);
                 }
 
-                $videoPath = $request->file('video_portofolio')->store('video', 'local');
-
-                Teknisi::query()->create([
-                    'id_akun' => $akun->id_akun,
-                    'id_kategori' => $kategori->id_kategori,
-                    'keahlian' => $kategori->nama_kategori,
-                    'tarif' => $validated['tarif'],
-                    'lokasi' => PalembangCoordinates::resolveToString($validated['lokasi']),
-                    'ketersediaan' => 'tidak',
-                    'dokumen' => implode(',', $dokumenPaths),
-                    'video_portofolio' => $videoPath,
-                    'status_verifikasi' => 'menunggu',
-                ]);
+                return $akun;
+            });
+        } catch (Throwable $exception) {
+            foreach ($storedPaths as $path) {
+                if (is_string($path) && $path !== '') {
+                    Storage::disk('local')->delete($path);
+                }
             }
 
-            return $akun;
-        });
+            throw $exception;
+        }
 
         Auth::login($akun);
         $request->session()->regenerate();

@@ -179,6 +179,10 @@ class AdminController extends Controller
     {
         $kategori->aktif = ! (bool) ($kategori->aktif ?? true);
         $kategori->save();
+        $kategori->loadMissing('teknisi');
+
+        $minTarif = $kategori->teknisi->min('tarif');
+        $defaultRate = self::DEFAULT_CATEGORY_RATES[$kategori->nama_kategori] ?? 150000.00;
 
         return response()->json([
             'message' => $kategori->aktif
@@ -190,7 +194,7 @@ class AdminController extends Controller
                 'name' => $kategori->nama_kategori,
                 'baseRate' => $kategori->tarif_acuan !== null
                     ? (float) $kategori->tarif_acuan
-                    : (self::DEFAULT_CATEGORY_RATES[$kategori->nama_kategori] ?? 150000.00),
+                    : ($minTarif !== null ? (float) $minTarif : $defaultRate),
                 'active' => (bool) $kategori->aktif,
             ],
         ]);
@@ -214,10 +218,23 @@ class AdminController extends Controller
             ], 422);
         }
 
-        $pembayaran = DB::transaction(function () use ($pesanan): Pembayaran {
-            $existing = $pesanan->pembayaran()->first();
+        $result = DB::transaction(function () use ($pesanan): Pembayaran|JsonResponse {
+            $locked = Pesanan::query()->lockForUpdate()->findOrFail($pesanan->id_pesanan);
+            if ($locked->status !== 'selesai') {
+                return response()->json([
+                    'message' => 'Dana hanya dapat dicairkan untuk pesanan yang sudah selesai.',
+                ], 422);
+            }
+
+            $existing = $locked->pembayaran()->lockForUpdate()->first();
 
             if ($existing) {
+                if ($existing->status === 'dikembalikan') {
+                    return response()->json([
+                        'message' => 'Dana pesanan yang sudah dikembalikan tidak dapat dicairkan.',
+                    ], 422);
+                }
+
                 if ($existing->status === 'dicairkan') {
                     return $existing;
                 }
@@ -228,11 +245,11 @@ class AdminController extends Controller
                 return $existing;
             }
 
-            $amount = (float) $pesanan->total_tarif;
+            $amount = (float) $locked->total_tarif;
             $fee = round($amount * 0.10, 2);
 
             return Pembayaran::query()->create([
-                'id_pesanan' => $pesanan->id_pesanan,
+                'id_pesanan' => $locked->id_pesanan,
                 'jumlah' => $amount,
                 'komisi' => $fee,
                 'pendapatan_mitra' => $amount - $fee,
@@ -240,6 +257,12 @@ class AdminController extends Controller
                 'tanggal_bayar' => now(),
             ]);
         });
+
+        if ($result instanceof JsonResponse) {
+            return $result;
+        }
+
+        $pembayaran = $result;
 
         return response()->json([
             'message' => sprintf('Dana pesanan ORD-%03d berhasil dicairkan ke mitra (90%%).', $pesanan->id_pesanan),

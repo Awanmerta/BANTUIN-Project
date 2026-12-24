@@ -77,7 +77,7 @@ function renderActiveOrders() {
             <button class="btn btn-sm btn-outline-primary" onclick="showProofModal('${escapeHtml(o.id)}')">
               <i class="bi bi-camera"></i> Lihat Bukti & Escrow
             </button>
-            <button class="btn btn-sm btn-success" onclick="completeOrder(${Number(o.dbId)})">
+            <button class="btn btn-sm btn-success" onclick="completeOrder(${Number(o.dbId)}, this)">
               <i class="bi bi-check-circle"></i> Konfirmasi Selesai & Cairkan Dana
             </button>
           </div>
@@ -102,11 +102,12 @@ window.showProofModal = function (orderId) {
       <i class="bi bi-file-earmark-image text-primary me-1"></i> ${escapeHtml(o.proofNote)}
       ${proofLink}
     </div>`;
-  new bootstrap.Modal(document.getElementById("modalOrderProof")).show();
+  bootstrap.Modal.getOrCreateInstance(document.getElementById("modalOrderProof")).show();
 };
 
-window.completeOrder = async function (dbId) {
+window.completeOrder = async function (dbId, btnEl) {
   if (!confirm("Konfirmasi pekerjaan selesai? Dana Escrow akan langsung dicairkan 90% ke mitra dan 10% komisi platform.")) return;
+  if (btnEl) btnEl.disabled = true;
 
   try {
     const response = await fetch(`${ORDER_ROUTES.completeBase || "/customer/pesanan"}/${dbId}/selesai`, {
@@ -122,6 +123,7 @@ window.completeOrder = async function (dbId) {
 
     if (!response.ok) {
       alert(data.message || "Gagal menyelesaikan pesanan.");
+      if (btnEl) btnEl.disabled = false;
       return;
     }
 
@@ -136,6 +138,7 @@ window.completeOrder = async function (dbId) {
     alert(data.message || "Terima kasih! Dana Escrow berhasil dicairkan.");
   } catch (err) {
     alert("Terjadi kesalahan koneksi saat mengonfirmasi pesanan.");
+    if (btnEl) btnEl.disabled = false;
   }
 };
 
@@ -202,7 +205,7 @@ window.openReviewModal = function (orderId) {
   document.getElementById("reviewTechName").value = `${o.techName} (${o.category})`;
   document.getElementById("reviewRating").value = "5";
   document.getElementById("reviewComment").value = "";
-  new bootstrap.Modal(document.getElementById("modalReview")).show();
+  bootstrap.Modal.getOrCreateInstance(document.getElementById("modalReview")).show();
 };
 
 const reviewForm = document.getElementById("reviewForm");

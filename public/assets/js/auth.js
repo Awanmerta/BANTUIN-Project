@@ -51,9 +51,28 @@ const registerRoleSelect = document.getElementById("registerRole");
 const mitraFields = document.getElementById("mitraRegisterFields");
 const btnRegisterSubmit = document.getElementById("btnRegisterSubmit");
 
+function revokeVideoPreview() {
+  if (currentVideoPreviewUrl) {
+    URL.revokeObjectURL(currentVideoPreviewUrl);
+    currentVideoPreviewUrl = null;
+  }
+}
+
 function syncRegisterRoleUI() {
   const isMitra = registerRoleSelect.value === "mitra";
   mitraFields.classList.toggle("d-none", !isMitra);
+
+  if (!isMitra) {
+    const player = document.getElementById("regVideoPreview");
+    const box = document.getElementById("regVideoPreviewBox");
+    if (player) {
+      player.pause();
+      player.removeAttribute("src");
+      player.load();
+    }
+    if (box) box.classList.add("d-none");
+    revokeVideoPreview();
+  }
 
   ["regCategory", "regRate", "regCertificate", "regKtp", "regIjazah", "regPortfolioVideo"].forEach((id) => {
     const el = document.getElementById(id);
@@ -79,7 +98,9 @@ document.getElementById("regPortfolioVideo").addEventListener("change", function
     currentVideoPreviewUrl = null;
   }
   if (!file) {
+    player.pause();
     player.removeAttribute("src");
+    player.load();
     box.classList.add("d-none");
     return;
   }
@@ -87,6 +108,8 @@ document.getElementById("regPortfolioVideo").addEventListener("change", function
   player.src = currentVideoPreviewUrl;
   box.classList.remove("d-none");
 });
+
+window.addEventListener("beforeunload", revokeVideoPreview);
 
 // Submit Login Multi-Role ke autentikasi Laravel
 document.getElementById("loginForm").addEventListener("submit", async function (e) {

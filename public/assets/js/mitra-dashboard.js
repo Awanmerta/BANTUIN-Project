@@ -130,10 +130,10 @@ function renderOrders() {
       let actionButtons = "";
       if (order.status === "menunggu_konfirmasi") {
         actionButtons = `
-          <button class="btn btn-sm btn-outline-danger" onclick="rejectOrder('${escapeHtml(order.id)}')">
+          <button class="btn btn-sm btn-outline-danger" onclick="rejectOrder('${escapeHtml(order.id)}', this)">
             <i class="bi bi-x-lg"></i> Tolak Pesanan
           </button>
-          <button class="btn btn-sm btn-success" onclick="acceptOrder('${escapeHtml(order.id)}')">
+          <button class="btn btn-sm btn-success" onclick="acceptOrder('${escapeHtml(order.id)}', this)">
             <i class="bi bi-check-lg"></i> Terima Pesanan
           </button>`;
       } else if (order.status === "diproses") {
@@ -295,6 +295,24 @@ function syncCustomerMap() {
   }
 }
 
+function stopLiveTracking() {
+  const btn = document.getElementById("btnToggleLiveTracking");
+  const badge = document.getElementById("liveUpdateBadge");
+  isLiveTracking = false;
+  if (trackingTimer) {
+    clearInterval(trackingTimer);
+    trackingTimer = null;
+  }
+  if (btn) {
+    btn.className = "btn btn-sm btn-primary";
+    btn.innerHTML = `<i class="bi bi-broadcast"></i> Mulai Live Tracking`;
+  }
+  if (badge) {
+    badge.className = "badge bg-secondary-subtle text-secondary";
+    badge.textContent = "Siaga (Polling / Simulasi)";
+  }
+}
+
 document.getElementById("btnToggleLiveTracking").addEventListener("click", function () {
   const badge = document.getElementById("liveUpdateBadge");
 
@@ -303,6 +321,9 @@ document.getElementById("btnToggleLiveTracking").addEventListener("click", funct
       alert("Belum ada pesanan aktif untuk dilacak.");
       return;
     }
+    if (trackingTimer) {
+      clearInterval(trackingTimer);
+    }
     isLiveTracking = true;
     this.className = "btn btn-sm btn-danger";
     this.innerHTML = `<i class="bi bi-stop-circle"></i> Hentikan Live Tracking`;
@@ -310,26 +331,33 @@ document.getElementById("btnToggleLiveTracking").addEventListener("click", funct
     badge.textContent = "Live Tracking Aktif (tiap 3 detik)";
 
     trackingTimer = setInterval(() => {
+      const activeOrders = getActiveTrackableOrders();
+      if (activeOrders.length === 0) {
+        stopLiveTracking();
+        return;
+      }
       const orderId = document.getElementById("customerTrackSelect").value;
-      const order = mitraOrders.find((o) => o.id === orderId);
+      const order = activeOrders.find((o) => o.id === orderId);
       if (!order) return;
       order.lat += (Math.random() - 0.5) * 0.0008;
       order.lng += (Math.random() - 0.5) * 0.0008;
       syncCustomerMap();
     }, 3000);
   } else {
-    isLiveTracking = false;
+    stopLiveTracking();
+  }
+});
+
+window.addEventListener("beforeunload", () => {
+  if (trackingTimer) {
     clearInterval(trackingTimer);
-    this.className = "btn btn-sm btn-primary";
-    this.innerHTML = `<i class="bi bi-broadcast"></i> Mulai Live Tracking`;
-    badge.className = "badge bg-secondary-subtle text-secondary";
-    badge.textContent = "Siaga (Polling / Simulasi)";
+    trackingTimer = null;
   }
 });
 
 document.getElementById("customerTrackSelect").addEventListener("change", syncCustomerMap);
 
-window.acceptOrder = async function (orderId) {
+window.acceptOrder = async function (orderId, btnEl) {
   if (!mitraState.canReceiveOrders) {
     alert("Akun mitra Anda belum diverifikasi admin sehingga tidak dapat menerima pesanan.");
     return;
@@ -337,6 +365,7 @@ window.acceptOrder = async function (orderId) {
 
   const target = mitraOrders.find((o) => o.id === orderId);
   if (!target) return;
+  if (btnEl) btnEl.disabled = true;
 
   if (target.dbId) {
     try {
@@ -351,10 +380,12 @@ window.acceptOrder = async function (orderId) {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
         alert(data.message || "Gagal menerima pesanan.");
+        if (btnEl) btnEl.disabled = false;
         return;
       }
     } catch (err) {
       alert("Terjadi kesalahan koneksi saat menerima pesanan.");
+      if (btnEl) btnEl.disabled = false;
       return;
     }
   }
@@ -365,7 +396,7 @@ window.acceptOrder = async function (orderId) {
   syncCustomerMap();
 };
 
-window.rejectOrder = async function (orderId) {
+window.rejectOrder = async function (orderId, btnEl) {
   if (!mitraState.canReceiveOrders) {
     alert("Akun mitra Anda belum diverifikasi admin sehingga tidak dapat mengelola pesanan.");
     return;
@@ -375,6 +406,7 @@ window.rejectOrder = async function (orderId) {
   if (!target || !target.dbId) return;
 
   if (!confirm(`Tolak pesanan ${target.id} dari ${target.customerName}?`)) return;
+  if (btnEl) btnEl.disabled = true;
 
   try {
     const response = await fetch(`${MITRA_ROUTES.acceptOrderBase}/${target.dbId}/tolak`, {
@@ -388,16 +420,21 @@ window.rejectOrder = async function (orderId) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       alert(data.message || "Gagal menolak pesanan.");
+      if (btnEl) btnEl.disabled = false;
       return;
     }
 
     target.status = "ditolak";
     target.escrowStatus = "dikembalikan";
+    if (getActiveTrackableOrders().length === 0) {
+      stopLiveTracking();
+    }
     syncCustomerMapOptions();
     renderOrders();
     syncCustomerMap();
   } catch (err) {
     alert("Terjadi kesalahan koneksi saat menolak pesanan.");
+    if (btnEl) btnEl.disabled = false;
   }
 };
 
@@ -408,7 +445,7 @@ window.openProofModal = function (orderId) {
   document.getElementById("proofOrderId").value = target.id;
   document.getElementById("proofOrderInfo").textContent =
     `Pesanan ${target.id} (${target.category}) — Pelanggan: ${target.customerName}`;
-  new bootstrap.Modal(document.getElementById("modalProof")).show();
+  bootstrap.Modal.getOrCreateInstance(document.getElementById("modalProof")).show();
 };
 
 document.getElementById("proofForm").addEventListener("submit", async function (e) {
@@ -441,7 +478,14 @@ document.getElementById("proofForm").addEventListener("submit", async function (
 
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      alert(data.message || "Gagal mengunggah bukti pekerjaan.");
+      let message = data.message || "Gagal mengunggah bukti pekerjaan.";
+      if (data.errors) {
+        const firstKey = Object.keys(data.errors)[0];
+        if (firstKey && Array.isArray(data.errors[firstKey]) && data.errors[firstKey].length > 0) {
+          message = data.errors[firstKey][0];
+        }
+      }
+      alert(message);
       return;
     }
 

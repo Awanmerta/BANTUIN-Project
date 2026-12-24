@@ -1,7 +1,6 @@
 {
     "agents": [
-        "claude_code",
-        "grok_build"
+        "claude_code"
     ],
     "cloud": true,
     "guidelines": true,

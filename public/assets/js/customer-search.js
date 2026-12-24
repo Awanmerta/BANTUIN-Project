@@ -19,18 +19,20 @@ function escapeHtml(value) {
 let userCoords = { lat: -2.9856, lng: 104.7327 }; // Default: Ilir Barat I, Palembang
 let leafletMap = null;
 let mapMarkers = [];
+let searchAbortController = null;
 
 // Rumus Haversine fallback saat belum ada respons server
 function calculateDistanceKm(lat1, lon1, lat2, lon2) {
   const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
   const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
+  const rawA =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos((lat1 * Math.PI) / 180) *
       Math.cos((lat2 * Math.PI) / 180) *
       Math.sin(dLon / 2) *
       Math.sin(dLon / 2);
+  const a = Math.min(1, Math.max(0, rawA));
   return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
 }
 
@@ -53,9 +55,15 @@ async function fetchTechniciansFromServer() {
     availability
   });
 
+  if (searchAbortController) {
+    searchAbortController.abort();
+  }
+  searchAbortController = new AbortController();
+
   try {
     const response = await fetch(`${CUSTOMER_ROUTES.search}?${params.toString()}`, {
       credentials: "same-origin",
+      signal: searchAbortController.signal,
       headers: {
         "Accept": "application/json"
       }
@@ -69,6 +77,9 @@ async function fetchTechniciansFromServer() {
     techniciansData = Array.isArray(payload.data) ? payload.data : [];
     renderTechnicianList();
   } catch (err) {
+    if (err && err.name === "AbortError") {
+      return;
+    }
     renderTechnicianList();
   }
 }
@@ -287,12 +298,24 @@ window.openProfileModal = function (techId) {
   const btnOrder = document.getElementById("btnProceedOrder");
   btnOrder.disabled = !tech.available;
   btnOrder.onclick = () => {
-    bootstrap.Modal.getInstance(document.getElementById("modalProfile")).hide();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById("modalProfile")).hide();
     openBookingModal(tech.id);
   };
 
-  new bootstrap.Modal(document.getElementById("modalProfile")).show();
+  bootstrap.Modal.getOrCreateInstance(document.getElementById("modalProfile")).show();
 };
+
+const modalProfileEl = document.getElementById("modalProfile");
+if (modalProfileEl) {
+  modalProfileEl.addEventListener("hidden.bs.modal", () => {
+    modalProfileEl.querySelectorAll("video").forEach((video) => {
+      video.pause();
+      video.querySelectorAll("source").forEach((source) => source.removeAttribute("src"));
+      video.removeAttribute("src");
+      video.load();
+    });
+  });
+}
 
 // Format tanggal lokal YYYY-MM-DDTHH:mm agar sesuai zona waktu browser (bukan UTC)
 function toLocalDatetimeInputValue(date) {
@@ -313,7 +336,7 @@ window.openBookingModal = function (techId) {
   const minDate = new Date(Date.now() + 60 * 60 * 1000);
   document.getElementById("bookingSchedule").min = toLocalDatetimeInputValue(minDate);
 
-  new bootstrap.Modal(document.getElementById("modalBooking")).show();
+  bootstrap.Modal.getOrCreateInstance(document.getElementById("modalBooking")).show();
 };
 
 // Event Listeners Filter & GPS
