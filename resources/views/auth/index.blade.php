@@ -85,12 +85,12 @@
 
                   <div class="col-12">
                     <label class="form-label small fw-semibold">Email</label>
-                    <input type="email" id="loginEmail" class="form-control" value="pengguna01@bantuin.test" required />
+                    <input type="email" id="loginEmail" class="form-control" required />
                   </div>
 
                   <div class="col-12">
                     <label class="form-label small fw-semibold">Kata Sandi</label>
-                    <input type="password" id="loginPassword" class="form-control" value="bantuin123" required />
+                    <input type="password" id="loginPassword" class="form-control" required />
                   </div>
 
                   <div class="col-12 d-flex justify-content-between align-items-center small">

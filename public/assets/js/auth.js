@@ -7,12 +7,6 @@ const ROLE_ROUTES = window.BantuinRoutes || {
   admin: "/admin"
 };
 
-const DEMO_CREDENTIALS = {
-  customer: "pengguna01@bantuin.test",
-  mitra: "mitra01@bantuin.test",
-  admin: "admin@bantuin.test"
-};
-
 function getCsrfToken() {
   const meta = document.querySelector('meta[name="csrf-token"]');
   return meta ? meta.getAttribute("content") : "";
@@ -37,14 +31,6 @@ function showFeedback(message, type = "info") {
   box.textContent = message;
   box.classList.remove("d-none");
 }
-
-// Isi contoh email dummy saat role dipilih di form login
-document.querySelectorAll('input[name="loginRole"]').forEach((radio) => {
-  radio.addEventListener("change", () => {
-    const emailInput = document.getElementById("loginEmail");
-    emailInput.value = DEMO_CREDENTIALS[radio.value] || "";
-  });
-});
 
 // Toggle field dokumen & video portofolio saat memilih role Mitra di registrasi
 const registerRoleSelect = document.getElementById("registerRole");
