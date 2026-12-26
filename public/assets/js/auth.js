@@ -36,6 +36,7 @@ function showFeedback(message, type = "info") {
 const registerRoleSelect = document.getElementById("registerRole");
 const mitraFields = document.getElementById("mitraRegisterFields");
 const btnRegisterSubmit = document.getElementById("btnRegisterSubmit");
+let currentVideoPreviewUrl = null;
 
 function revokeVideoPreview() {
   if (currentVideoPreviewUrl) {
@@ -74,7 +75,6 @@ registerRoleSelect.addEventListener("change", syncRegisterRoleUI);
 syncRegisterRoleUI();
 
 // Pratinjau video portofolio pada registrasi mitra
-let currentVideoPreviewUrl = null;
 document.getElementById("regPortfolioVideo").addEventListener("change", function () {
   const file = this.files[0];
   const box = document.getElementById("regVideoPreviewBox");
